@@ -1,0 +1,40 @@
+x-runtime: &runtime
+  image: "${HARBORIST_RUST_IMAGE:-harborist-rust:local}"
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  service:
+    <<: *runtime
+    entrypoint: [harborist]
+    command: [service, serve]
+    stop_grace_period: 60s
+    environment:
+      GH_CONFIG_DIR: /home/harborist/.harborist/github-cli
+    build:
+      context: .
+      target: rust-runtime
+    volumes:
+      - state:/home/harborist/.harborist
+      - control:/home/harborist/.harborist/control
+    healthcheck:
+      test: [CMD, harborist, service, status]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+  web:
+    <<: *runtime
+    entrypoint: [harborist]
+    command: [web, --port, "${HARBORIST_WEB_PORT:-8765}", --container-listener]
+    depends_on:
+      service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HARBORIST_WEB_PORT:-8765}:${HARBORIST_WEB_PORT:-8765}"
+    volumes:
+      - control:/home/harborist/.harborist/control:ro
+
+volumes:
+  state:
+  control:
