@@ -10,6 +10,8 @@ services:
     entrypoint: [harborist]
     command: [service, serve]
     stop_grace_period: 60s
+    environment:
+      GH_CONFIG_DIR: /home/harborist/.harborist/github-cli
     build:
       context: .
       target: rust-runtime
